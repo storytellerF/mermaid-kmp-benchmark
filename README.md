@@ -14,7 +14,7 @@
 | [cmp-mermaid](https://repo.maven.apache.org/maven2/io/github/swithun-liu/mermaid-core-jvm/0.1.21/) | 0.1.21 | 场景 | Maven Central 发布的 JVM 构件；解析、布局及场景生成，不包括 Compose 绘制 |
 | [huarangmeng/diagram](https://github.com/huarangmeng/diagram) | bc709ec1 | 解析 | Mermaid 词法分析、语法解析及 IR 快照 |
 
-完整源码修订版本及 CMP、Rust KMP 的构件版本和 SHA-256 固定在 [libraries.lock.json](libraries.lock.json) 中。候选库清单见 [discovery.json](discovery.json)。CMP 原 GitHub 仓库目前不可公开访问，现使用 Maven Central 0.1.21；这是测量版本变更，不等同于此前的 3eaad1a3 源码快照，旧版与新版结果应分别解读。
+完整源码修订版本及 CMP、Rust KMP 的构件版本和 SHA-256 固定在 [libraries.lock.json](libraries.lock.json) 中。候选库清单见 [discovery.json](discovery.json)。CMP 0.1.21 的结果与此前的源码快照结果应分别解读，见[版本说明](DEVELOPMENT.md#架构)。
 
 ## 测试用例
 
@@ -33,20 +33,18 @@
 ```sh
 git clone https://github.com/storytellerF/mermaid-kmp-benchmark.git
 cd mermaid-kmp-benchmark
-# Linux/macOS only: chmod +x gradlew
 python run_benchmarks.py
-# Open report.html in the project root
 ```
 
-快速检查整个执行流程：
+运行结束后，打开项目根目录中的 `report.html`。可用冒烟配置快速检查执行流程：
 
 ```sh
 python run_benchmarks.py --profile smoke
 ```
 
-标准配置启动 2 个 JVM fork，每个执行 5 次预热和 8 次测量，每次 1 秒。冒烟结果仅用于检查执行流程。
+默认使用标准配置。冒烟结果仅用于检查执行流程。基准参数和报告重建步骤见[测量与报告](DEVELOPMENT.md#测量与报告)。
 
-报告、原始测量数据、日志和 SVG 样本在本地或 CI 中生成，不提交到仓库。可使用 `python generate_report.py` 从已有测量数据重新生成 HTML。报告默认跟随系统明暗主题，打开期间切换系统主题也会同步更新表格和图表。
+报告默认跟随系统明暗主题，打开期间切换系统主题也会同步更新表格和图表。
 
 ## 解读结果
 

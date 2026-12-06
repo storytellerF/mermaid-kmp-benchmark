@@ -2,17 +2,18 @@
 
 ## 构建与验证
 
-需要 JDK 21、Python 3.10+、Git 和网络访问。
+环境要求见 [README 的本地运行说明](README.md#本地运行)。以下命令分步准备并验证基准测试。在 Windows 下将 `./gradlew` 替换为 `.\gradlew.bat`。
 
 ```sh
 python prepare.py
-# Windows: gradlew.bat; Unix: ./gradlew
 ./gradlew :bench:installDist :bench:test --console=plain
-python run_benchmarks.py --profile smoke
+python run_benchmarks.py --profile smoke --prepared
 python -m unittest discover -s tests
 ```
 
-Unix 系统上确保 `gradlew` 可执行（`chmod +x gradlew`）。`prepare.py` 在 `.upstream/` 获取固定修订版本的稀疏检出，核验 HEAD，并拒绝存在受跟踪文件修改的检出。仅使用发布构件且不记录源码提交的库（当前为 CMP）不执行 Git 拉取；源码依赖拉取失败仍中止运行。更换源码版本时，显式更新 `libraries.lock.json`，再使用新的干净检出；不得通过修改下载的实现来提高分数。
+如果 Gradle Wrapper 丢失执行权限，在 Unix 上运行 `chmod +x gradlew`。`--prepared` 跳过源码准备与检查，仅用于已由 `prepare.py` 验证过的检出，脚本仍会运行 `:bench:installDist` 和预检。
+
+`prepare.py` 在 `.upstream/` 获取固定修订版本的稀疏检出，核验 HEAD，并拒绝存在受跟踪文件修改的检出。仅使用发布构件且不记录源码提交的库（当前为 CMP）不执行 Git 拉取；源码依赖拉取失败仍中止运行。更换源码版本时，显式更新 `libraries.lock.json`，再使用新的干净检出；不得通过修改下载的实现来提高分数。
 
 ## 架构
 
@@ -34,17 +35,19 @@ Native、lugf 和 diagram 三个 Kotlin 上游实现分别在独立、包含 JVM
 
 ## 测量与报告
 
-标准配置使用 2 个 fork、5 次预热和 8 次测量，每次 1 秒；使用 1 个线程、512 MiB 初始堆、1 GiB 最大堆、JMH 1.37 及其 GC profiler。冒烟配置使用 1 个 fork、2 次预热和 3 次测量，结果应标为探索性数据。需要更可靠的比较时，应在空闲机器上使用一致的电源设置运行。当前共享会话并非隔离的性能实验室。
+标准配置使用 2 个 fork、5 次预热和 8 次测量，每次 1 秒；使用 1 个线程、512 MiB 初始堆、1 GiB 最大堆、JMH 1.37 及其 GC profiler。冒烟配置使用 1 个 fork、2 次预热和 3 次测量，每次 1 秒，结果应标为探索性数据。需要更可靠的比较时，应在空闲机器上使用一致的电源设置运行。
 
-每个成功的测量单元使用独立 JMH 进程、JSON 和日志，超时为 300 秒。失败会被记录，不能作为快速结果报告。汇总只包含本次调用的结果。报告沿用 mermaid-rust-benchmark 的渐变页头、结果矩阵、最快单元高亮和 Chart.js 横向图表，包括参考配色、字体和卡片样式。每个 KMP 测量阶段都有独立的矩阵和图表组。JMH 报告平均耗时及 99.9% 置信区间，不能将其标为 Criterion 的中位数。原始 JSON 中的 JVM 分配指标不包含 Rust 原生堆分配。
+每个通过预检的测量单元使用独立的 JMH 进程、JSON 和日志，超时为 300 秒。报告展示预检和测量失败的诊断，汇总仅包含本次调用中成功完成的测量。每个测量阶段都有独立的结果矩阵和图表组。JMH 报告平均耗时及 99.9% 置信区间。原始 JSON 中的 JVM 分配指标不包含 Rust 原生堆分配。
 
-`generate_report.py` 根据当前 JMH 数据渲染 `report-template.html`。模板的视觉样式改编自 mermaid-rust-benchmark。报告从与参考报告相同的 CDN 加载 Chart.js 4。页面通过 CSS 的 `prefers-color-scheme` 跟随系统；图表从相同的 CSS 变量读取文字、网格和提示框颜色，在系统主题变化、页面重新显示及恢复可见时重绘，保留测量数据与图表语义颜色。`tests` 覆盖阶段分离、缺失测量值、安全渲染数据和失败行处理；`:bench:test` 覆盖 SVG 验证。
+在仓库根目录运行 `python generate_report.py` 可使用 `report-template.html` 重新生成 `report.html`。保留同一次运行的 `results/jmh.json`、`results/environment.json` 和 `results/preflight.json`，其中至少需要一条 JMH 测量结果。模板的视觉样式改编自 mermaid-rust-benchmark，图表使用 CDN 提供的 Chart.js 4。页面通过 CSS 的 `prefers-color-scheme` 跟随系统；图表从相同的 CSS 变量读取文字、网格和提示框颜色，在系统主题变化、页面重新显示及恢复可见时重绘，保留测量数据与图表语义颜色。`tests` 覆盖阶段分离、缺失测量值、安全渲染数据和失败行处理；`:bench:test` 覆盖 SVG 验证。
 
 生成的 `report.html`、`results/`（含原始 JSON、环境记录、日志和 SVG 样本）、`_site/` 以及临时源码比较证据均被忽略。不得提交基准测试输出或机器专用的结果快照。只提交输入、元数据、代码和报告模板。CI 自行生成报告并通过 Pages 发布，不将产物提交回 Git。
 
 ## CI
 
-`.github/workflows/deploy-pages.yml` 参考 mermaid-rust-benchmark：涉及相关路径的 main push 和手动触发会执行标准基准测试，上传 Pages 包，再由依赖它的 `deploy` 作业自动部署。`.github/workflows/verify-pr.yml` 在面向 main 的 pull request 上执行 Python 单元测试、完整 JMH 冒烟流程（含构建和发布构件校验）及 JVM 测试，仅授予读取源码权限，不上传或部署 Pages。没有单独的发布输入。Pages 包包含作为 index.html 的报告，以及关联的 JSON 数据和 SVG 样本。Pages 并发使用 `pages` 组，并启用 cancel-in-progress。在仓库设置中选择通过 GitHub Actions 启用 Pages。不同硬件上的运行不能合并成同一个排名；本地和在线 CI 测量各自描述其环境。本地脚本只生成文件。
+[Pages 工作流](.github/workflows/deploy-pages.yml) 在 `main` 分支上涉及配置路径的推送和手动触发时执行标准基准测试，再由 `deploy` 作业自动部署。Pages 包含用作 `index.html` 的报告、整个 `results/` 目录、`libraries.lock.json` 和 `discovery.json`。Pages 并发使用 `pages` 组，并启用 `cancel-in-progress`。在仓库设置中选择通过 GitHub Actions 启用 Pages。
+
+[PR 验证工作流](.github/workflows/verify-pr.yml) 在面向 `main` 的 PR 上以只读权限执行 Python 单元测试、JMH 冒烟流程（含构建和发布构件校验）及 JVM 测试。不同硬件上的运行不能合并成同一个排名，本地和 CI 的测量各自记录其运行环境。
 
 ## 来源与许可
 
