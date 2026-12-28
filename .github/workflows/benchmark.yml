@@ -2,6 +2,10 @@ name: Build benchmark report
 
 on:
   workflow_call:
+    inputs:
+      publish-report:
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -9,7 +13,7 @@ permissions:
 jobs:
   benchmark:
     runs-on: ubuntu-latest
-    timeout-minutes: ${{ github.event_name == 'pull_request' && 20 || 40 }}
+    timeout-minutes: ${{ !inputs.publish-report && 20 || 40 }}
     steps:
       - uses: actions/checkout@v7
 
@@ -30,18 +34,18 @@ jobs:
       - run: python -m unittest discover -s tests
 
       - name: Run smoke benchmarks
-        if: github.event_name == 'pull_request'
+        if: ${{ !inputs.publish-report }}
         run: python run_benchmarks.py --profile smoke
 
       - name: Run benchmarks
-        if: github.event_name != 'pull_request'
+        if: inputs.publish-report
         run: python run_benchmarks.py
 
       - name: Verify SVG validation
         run: ./gradlew :bench:test --console=plain
 
       - name: Prepare pages directory
-        if: github.event_name != 'pull_request'
+        if: inputs.publish-report
         run: |
           mkdir -p _site
           cp report.html _site/index.html
@@ -49,6 +53,6 @@ jobs:
           cp libraries.lock.json discovery.json _site/
 
       - uses: actions/upload-pages-artifact@v5
-        if: github.event_name != 'pull_request'
+        if: inputs.publish-report
         with:
           path: _site

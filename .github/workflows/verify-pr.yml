@@ -1,14 +1,16 @@
-name: Verify PR
+name: Verify
 
 on:
   pull_request:
+    branches: [main]
+  push:
     branches: [main]
 
 permissions:
   contents: read
 
 concurrency:
-  group: verify-pr-${{ github.event.pull_request.number }}
+  group: verify-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
