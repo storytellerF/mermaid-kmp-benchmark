@@ -20,7 +20,6 @@ on:
       - 'libraries.lock.json'
       - 'discovery*.json'
       - 'test-data/**'
-      - 'tests/**'
       - '.github/workflows/deploy-pages.yml'
       - '.github/workflows/benchmark.yml'
   workflow_dispatch:
