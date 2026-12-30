@@ -1,0 +1,58 @@
+name: Build benchmark report
+
+on:
+  workflow_call:
+    inputs:
+      publish-report:
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  benchmark:
+    runs-on: ubuntu-latest
+    timeout-minutes: ${{ !inputs.publish-report && 20 || 40 }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.x"
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          cache-read-only: ${{ github.event_name != 'push' || github.ref != 'refs/heads/main' }}
+
+      - run: chmod +x gradlew
+      - run: python -m unittest discover -s tests
+
+      - name: Run smoke benchmarks
+        if: ${{ !inputs.publish-report }}
+        run: python run_benchmarks.py --profile smoke
+
+      - name: Run benchmarks
+        if: inputs.publish-report
+        run: python run_benchmarks.py
+
+      - name: Verify SVG validation
+        run: ./gradlew :bench:test --console=plain
+
+      - name: Prepare pages directory
+        if: inputs.publish-report
+        run: |
+          mkdir -p _site
+          cp report.html _site/index.html
+          cp -r results _site/results
+          cp libraries.lock.json discovery.json _site/
+
+      - uses: actions/upload-pages-artifact@v5
+        if: inputs.publish-report
+        with:
+          path: _site

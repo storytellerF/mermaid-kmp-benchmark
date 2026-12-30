@@ -45,9 +45,9 @@ Native、lugf 和 diagram 三个 Kotlin 上游实现分别在独立、包含 JVM
 
 ## CI
 
-[Pages 工作流](.github/workflows/deploy-pages.yml) 在 `main` 分支上涉及配置路径的推送和手动触发时执行标准基准测试，再由 `deploy` 作业自动部署。Pages 包含用作 `index.html` 的报告、整个 `results/` 目录、`libraries.lock.json` 和 `discovery.json`。Pages 并发使用 `pages` 组，并启用 `cancel-in-progress`。在仓库设置中选择通过 GitHub Actions 启用 Pages。
+[Pages 工作流](.github/workflows/deploy-pages.yml) 在 `main` 分支上涉及配置路径的推送和手动触发时执行标准基准测试，再由 `deploy` 作业自动部署。仅修改 `tests/**` 会运行验证，跳过完整测量和部署。Pages 包含用作 `index.html` 的报告、整个 `results/` 目录、`libraries.lock.json` 和 `discovery.json`。Pages 并发使用 `pages` 组，并启用 `cancel-in-progress`。在仓库设置中选择通过 GitHub Actions 启用 Pages。
 
-[PR 验证工作流](.github/workflows/verify-pr.yml) 在面向 `main` 的 PR 上以只读权限执行 Python 单元测试、JMH 冒烟流程（含构建和发布构件校验）及 JVM 测试。不同硬件上的运行不能合并成同一个排名，本地和 CI 的测量各自记录其运行环境。
+[验证工作流](.github/workflows/verify-pr.yml) 在面向 `main` 的 PR 和每次 `main` 推送上以只读权限执行 Python 单元测试、JMH 冒烟流程（含构建和发布构件校验）及 JVM 测试。两个入口使用[同一份构建定义](.github/workflows/benchmark.yml)。只有 main 推送写入 Gradle 缓存，其他运行只读恢复。验证工作流跳过 Pages 产物上传和部署。不同硬件上的运行不能合并成同一个排名，本地和 CI 的测量各自记录其运行环境。
 
 ## 来源与许可
 
